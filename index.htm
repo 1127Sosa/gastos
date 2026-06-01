@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mis Gastos 2026</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #0f172a; 
+            --card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 80px; 
+            font-size: 16px;
+        }
+
+        .container {
+            width: 100%;
+            padding: 16px;
+            max-width: 500px; 
+            margin: 0 auto;
+        }
+
+        .app-view {
+            display: none;
+        }
+        .app-view.active {
+            display: block;
+        }
+
+        header {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        h1 { font-size: 1.4rem; color: var(--primary); font-weight: 700; }
+        .subtitle { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .balance-main {
+            text-align: center;
+            margin: 6px 0;
+        }
+        .balance-monto {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .status-badge {
+            padding: 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-align: center;
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .status-good { background-color: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .status-bad { background-color: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        /* Contenedor optimizado y ultra-corto para la gráfica horizontal */
+        .chart-wrapper {
+            position: relative;
+            height: 45px; 
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .consejo-diario {
+            font-size: 0.85rem;
+            background: rgba(59, 130, 246, 0.12);
+            padding: 10px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+            color: #93c5fd;
+            margin-top: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        input, select {
+            width: 100%;
+            background: #334155;
+            border: 1px solid #475569;
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+        button.btn-block {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+            margin-top: 5px;
+        }
+        button.btn-block:active { background: var(--primary-dark); }
+
+        .gasto-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #334155;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+        .gasto-info h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 2px;}
+        .gasto-info p { font-size: 0.75rem; color: var(--text-muted); }
+        .gasto-monto-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .gasto-monto { font-weight: 700; color: #f87171; font-size: 0.95rem; }
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .btn-delete:active { color: var(--danger); }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 65px;
+            background: #1e293b;
+            border-top: 1px solid #334155;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            flex: 1;
+        }
+        .nav-item i { font-size: 1.25rem; margin-bottom: 3px; }
+        .nav-item.active { color: var(--primary); }
+
+        .categoria-icono {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 0.85rem;
+        }
+        .flex-row { display: flex; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="view-dashboard" class="app-view active">
+        <header>
+            <h1 id="ciclo-txt">Cargando periodo...</h1>
+            <p class="subtitle">Presupuesto Máximo: $16,000</p>
+        </header>
+
+        <div class="card">
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem;">Gastado este ciclo</p>
+            <div class="balance-main">
+                <span class="balance-monto" id="total-gastado">$0.00</span>
+            </div>
+            <p style="text-align: center; font-size: 0.85rem; color: var(--text-muted);">Uso del cupo total: <strong id="porcentaje-total" style="color: #fff;">0%</strong></p>
+            
+            <div class="chart-wrapper">
+                <canvas id="graficaGastos"></canvas>
+            </div>
+
+            <div id="semaforo" class="status-badge status-good">
+                </div>
+
+            <div class="consejo-diario" id="consejo-diario-txt">
+                Calculando ritmo óptimo...
+            </div>
+        </div>
+    </div>
+
+    <div id="view-add" class="app-view">
+        <header>
+            <h1>Registrar Compra</h1>
+            <p class="subtitle">Añade tus consumos al instante</p>
+        </header>
+
+        <div class="card">
+            <form id="gasto-form">
+                <div class="form-group">
+                    <label for="fecha">Fecha de la compra:</label>
+                    <input type="date" id="fecha" required>
+                </div>
+                <div class="form-group">
+                    <label for="categoria">Categoría:</label>
+                    <select id="categoria">
+                        <option value="Supermercado">🛒 Supermercado</option>
+                        <option value="Gasolina">⛽ Gasolina / Transporte</option>
+                        <option value="Servicios">💡 Servicios / Recargas</option>
+                        <option value="Salidas">🍔 Comida / Salidas</option>
+                        <option value="Otros">📦 Otros gastos</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="concepto">Detalle / Comercio:</label>
+                    <input type="text" id="concepto" placeholder="Ej. Walmart, Gasolinera..." required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="monto">Monto gastado ($):</label>
+                    <input type="number" id="monto" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" required>
+                </div>
+                <button type="submit" class="btn-block">Guardar Gasto <i class="fa-solid fa-check"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <div id="view-history" class="app-view">
+        <header>
+            <h1>Historial del Ciclo</h1>
+            <p class="subtitle" id="ciclo-historial-txt">Compras registradas</p>
+        </header>
+
+        <div id="lista-gastos-container">
+            </div>
+    </div>
+
+</div>
+
+<nav class="bottom-nav">
+    <button class="nav-item active" onclick="cambiarVista('view-dashboard', this)">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Inicio</span>
+    </button>
+    <button class="nav-item" onclick="cambiarVista('view-add', this)">
+        <i class="fa-solid fa-circle-plus" style="font-size: 1.5rem; color: var(--primary);"></i>
+        <span>Añadir</span>
+    </button>
+    <button class="nav-item" onclick="cambiarVista('view-history', this)">
+        <i class="fa-solid fa-list-ul"></i>
+        <span>Historial</span>
+    </button>
+</nav>
+
+<script>
+    let listaGastos = JSON.parse(localStorage.getItem('gastos_2026_v3')) || [];
+    const MAX_PRESUPUESTO = 16000;
+    let chart;
+
+    // Configurar fecha inicial de ejemplo
+    const hoy = new Date();
+    const hoyStr = hoy.getFullYear() === 2026 ? hoy.toISOString().split('T')[0] : "2026-01-10";
+    document.getElementById('fecha').value = hoyStr;
+
+    function cambiarVista(viewId, elemento) {
+        document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+        
+        document.getElementById(viewId).classList.add('active');
+        elemento.classList.add('active');
+        
+        actualizarSistema();
+    }
+
+    const categoriaIconos = {
+        'Supermercado': '🛒',
+        'Gasolina': '⛽',
+        'Servicios': '💡',
+        'Salidas': '🍔',
+        'Otros': '📦'
+    };
+
+    function obtenerInfoCiclo(fechaInput) {
+        const fecha = new Date(fechaInput + "T00:00:00");
+        const dia = fecha.getDate();
+        let mesInicio = fecha.getMonth(); 
+        let añoInicio = fecha.getFullYear();
+
+        if (dia < 10) {
+            mesInicio--;
+            if (mesInicio < 0) { mesInicio = 11; añoInicio--; }
+        }
+
+        const fechaInicioCiclo = new Date(añoInicio, mesInicio, 10);
+        
+        let mesFin = (mesInicio + 1) % 12;
+        let añoFin = mesFin === 0 ? añoInicio + 1 : añoInicio;
+        const fechaFinCiclo = new Date(añoFin, mesFin, 10);
+
+        const diasTotalesCiclo = Math.floor((fechaFinCiclo - fechaInicioCiclo) / (1000 * 60 * 60 * 24));
+        const diasTranscurridos = Math.floor((fecha - fechaInicioCiclo) / (1000 * 60 * 60 * 24));
+        const diasRestantes = diasTotalesCiclo - diasTranscurridos;
+
+        let semana = Math.floor(diasTranscurridos / 7) + 1;
+        if (semana > 4) semana = 4;
+
+        const mesesNombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+        
+        return {
+            nombreCiclo: `Ciclo: 10-${mesesNombres[mesInicio]} al 10-${mesesNombres[mesFin]}`,
+            semana: semana,
+            diasRestantes: diasRestantes === 0 ? 1 : diasRestantes,
+            idCiclo: `${añoInicio}-${mesInicio}`
+        };
+    }
+
+    function actualizarSistema() {
+        const fechaReferencia = document.getElementById('fecha').value;
+        const info = obtenerInfoCiclo(fechaReferencia);
+        
+        document.getElementById('ciclo-txt').innerText = info.nombreCiclo;
+        document.getElementById('ciclo-historial-txt').innerText = `Compras del ${info.nombreCiclo}`;
+
+        const gastosCiclo = listaGastos.filter(g => obtenerInfoCiclo(g.fecha).idCiclo === info.idCiclo);
+
+        let totalGastado = 0;
+        gastosCiclo.forEach(g => totalGastado += parseFloat(g.monto));
+
+        const porcentajeTotal = ((totalGastado / MAX_PRESUPUESTO) * 100).toFixed(1);
+        document.getElementById('total-gastado').innerText = `$${totalGastado.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+        document.getElementById('porcentaje-total').innerText = `${porcentajeTotal}%`;
+
+        const porcentajeIdealMaximo = info.semana * 25;
+        const montoIdealMaximo = (porcentajeIdealMaximo / 100) * MAX_PRESUPUESTO;
+        const semaforoDiv = document.getElementById('semaforo');
+
+        if (porcentajeTotal <= porcentajeIdealMaximo) {
+            semaforoDiv.className = "status-badge status-good";
+            semaforoDiv.innerHTML = `<i class="fa-solid fa-face-smile"></i> ¡Vas excelente! Semana ${info.semana} (Ideal: ≤${porcentajeIdealMaximo}%)`;
+        } else {
+            semaforoDiv.className = "status-badge status-bad";
+            semaforoDiv.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ¡Tenés que rebajarle! Límite de sem. era ${porcentajeIdealMaximo}%`;
+        }
+
+        const dineroRestantePermitido = MAX_PRESUPUESTO - totalGastado;
+        if (dineroRestantePermitido > 0) {
+            const gastoDiarioPermitido = (dineroRestantePermitido / info.diasRestantes).toFixed(2);
+            document.getElementById('consejo-diario-txt').innerHTML = `<i class="fa-solid fa-lightbulb"></i> Quedan <strong>${info.diasRestantes} días</strong>. Gasta máximo <strong>$${gastoDiarioPermitido}</strong> por día.`;
+        } else {
+            document.getElementById('consejo-diario-txt').innerHTML = `<i class="fa-solid fa-ban" style="color:var(--danger)"></i> ¡Agotaste los $16,000 de este ciclo!`;
+        }
+
+        // Renderizar Historial
+        const contenedorHistorial = document.getElementById('lista-gastos-container');
+        contenedorHistorial.innerHTML = '';
+
+        if(gastosCiclo.length === 0) {
+            contenedorHistorial.innerHTML = `<p style="color: var(--text-muted); text-align:center; padding:20px;">No hay gastos registrados en este ciclo.</p>`;
+        } else {
+            gastosCiclo.sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+            gastosCiclo.forEach(g => {
+                const icono = categoriaIconos[g.categoria] || '📦';
+                const tarjeta = `
+                    <div class="gasto-item">
+                        <div class="flex-row">
+                            <div class="categoria-icono">${icono}</div>
+                            <div class="gasto-info">
+                                <h4>${g.concepto}</h4>
+                                <p>${g.fecha} • Sem. ${obtenerInfoCiclo(g.fecha).semana}</p>
+                            </div>
+                        </div>
+                        <div class="gasto-monto-wrapper">
+                            <span class="gasto-monto">$${parseFloat(g.monto).toFixed(2)}</span>
+                            <button class="btn-delete" onclick="eliminarGasto(${g.id})"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+                contenedorHistorial.innerHTML += tarjeta;
+            });
+        }
+
+        // Renderizar Gráfica Horizontal Súper Plana
+        actualizarGraficaHorizontal(totalGastado, montoIdealMaximo);
+    }
+
+    function actualizarGraficaHorizontal(real, ideal) {
+        const ctx = document.getElementById('graficaGastos').getContext('2d');
+        if (chart) { chart.destroy(); }
+
+        // Si el gasto real supera el total de la barra, lo topamos visualmente para evitar errores de render
+        const valorRealGrafica = Math.min(real, MAX_PRESUPUESTO);
+
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Gastos'],
+                datasets: [
+                    {
+                        label: 'Gasto Real',
+                        data: [valorRealGrafica],
+                        backgroundColor: real > ideal ? '#ef4444' : '#10b981',
+                        borderRadius: 6,
+                        barThickness: 24, // Ajuste delgado
+                        z: 2
+                    },
+                    {
+                        label: 'Límite Ideal',
+                        data: [ideal],
+                        backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                        borderRadius: 6,
+                        barThickness: 24,
+                        z: 1
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y', // Convertir en barra horizontal plana
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: { enabled: true }
+                },
+                scales: {
+                    x: { 
+                        max: MAX_PRESUPUESTO, 
+                        min: 0, 
+                        stacked: false, // Superpuestas para comparar directamente
+                        grid: { display: false }, 
+                        ticks: { display: false } // Quita números repetitivos
+                    },
+                    y: { 
+                        stacked: false, 
+                        grid: { display: false }, 
+                        ticks: { display: false } 
+                    }
+                }
+            }
+        });
+    }
+
+    document.getElementById('gasto-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const fecha = document.getElementById('fecha').value;
+        const categoria = document.getElementById('categoria').value;
+        const concepto = document.getElementById('concepto').value;
+        const monto = document.getElementById('monto').value;
+
+        const nuevoGasto = {
+            id: Date.now(),
+            fecha,
+            categoria,
+            concepto,
+            monto
+        };
+
+        listaGastos.push(nuevoGasto);
+        localStorage.setItem('gastos_2026_v3', JSON.stringify(listaGastos));
+
+        document.getElementById('concepto').value = '';
+        document.getElementById('monto').value = '';
+
+        const btnInicio = document.querySelectorAll('.nav-item')[0];
+        cambiarVista('view-dashboard', btnInicio);
+    });
+
+    function eliminarGasto(idGasto) {
+        if(confirm('¿Borrar este gasto?')) {
+            listaGastos = listaGastos.filter(g => g.id !== idGasto);
+            localStorage.setItem('gastos_2026_v3', JSON.stringify(listaGastos));
+            actualizarSistema();
+        }
+    }
+
+    actualizarSistema();
+</script>
+</body>
+</html>
